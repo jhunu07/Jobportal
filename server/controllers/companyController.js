@@ -2,7 +2,6 @@ import Company from "../models/Company.js";
 import bcrypt from 'bcrypt';
 import fs from 'fs/promises';
 import mongoose from 'mongoose';
-import sanitizeHtml from 'sanitize-html';
 import { v2 as cloudinary } from "cloudinary";
 import generateToken from "../utils/generateToken.js";
 import Job from "../models/Job.js";
@@ -19,14 +18,32 @@ const removeTempFile = async (filePath) => {
   }
 };
 
+const ALLOWED_TAGS = new Set([
+  "p", "br", "strong", "b", "em", "i", "u", "s",
+  "h1", "h2", "h3", "h4", "h5", "h6",
+  "ul", "ol", "li", "blockquote", "pre", "code", "a",
+]);
+
 const sanitizeJobDescription = (html) => {
-  return sanitizeHtml(String(html || ""), {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(["h1", "h2", "u", "s"]),
-    allowedAttributes: {
-      a: ["href", "target", "rel"],
-    },
-    allowedSchemes: ["http", "https", "mailto"],
+  let clean = String(html || "");
+  // Remove dangerous elements and their entire contents
+  clean = clean.replace(/<(script|style|iframe|object|embed|svg|math|noscript|textarea|title)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+  clean = clean.replace(/<(script|style|iframe|object|embed|svg|math|form|input|button|meta|link|base)\b[^>]*\/?>/gi, "");
+  // Keep only allowlisted tags; strip all attributes except safe href on <a>
+  clean = clean.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?>/g, (match, tagName, attrs = "") => {
+    const tag = tagName.toLowerCase();
+    if (!ALLOWED_TAGS.has(tag)) return "";
+    if (match.startsWith("</")) return `</${tag}>`;
+    if (tag === "br") return "<br>";
+    if (tag === "a") {
+      const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
+      const rawHref = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || "").trim();
+      const safeHref = /^(https?:|mailto:|\/)/i.test(rawHref) ? rawHref.replace(/"/g, "&quot;") : "";
+      return safeHref ? `<a href="${safeHref}" rel="noopener noreferrer" target="_blank">` : "<a>";
+    }
+    return `<${tag}>`;
   });
+  return clean;
 };
 
 // Register a company
