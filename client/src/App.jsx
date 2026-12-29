@@ -6,6 +6,7 @@ const ApplyJob = lazy(() => import("./pages/ApplyJob"));
 const Contact = lazy(() => import("./pages/Contact"));
 const About = lazy(() => import("./pages/About"));
 import { AppContext } from "./context/AppContext";
+import Loading from "./components/Loading";
 import RecruiterLogin from "./components/RecruiterLogin";
 import Dashboard from "./pages/Dashboard";
 import ManageJobs from "./pages/ManageJobs";

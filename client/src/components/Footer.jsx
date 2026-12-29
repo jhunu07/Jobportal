@@ -1,28 +1,8 @@
-import React, { useState } from "react";
+import React from "react";
+import { Link } from "react-router-dom";
 import { assets } from "../assets/assets";
 
 const Footer = () => {
-  const [email, setEmail] = useState("");
-  const [logoError, setLogoError] = useState(false);
-
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    setEmail("");
-  };
-
-  const links = [
-    { label: "Home", href: "/" },
-    { label: "Jobs", href: "#job-list" },
-    { label: "About Us", href: "/about" },
-    { label: "Contact", href: "/contact" },
-  ];
-
-  const socialLinks = [
-    { name: "Facebook", icon: assets.facebook_icon },
-    { name: "Twitter", icon: assets.twitter_icon },
-    { name: "LinkedIn", icon: assets.linkedin_icon },
-  ];
-
   return (
     <footer className="mt-20 border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
