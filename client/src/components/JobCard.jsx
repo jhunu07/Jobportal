@@ -1,44 +1,89 @@
-import React from 'react'
-import { assets } from '../assets/assets'
-import { useNavigate } from 'react-router-dom'
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import DOMPurify from 'dompurify';
+import kConvert from 'k-convert';
+import moment from 'moment';
+import CompanyLogo from './CompanyLogo';
 
+const JobCard = ({ job }) => {
+  const navigate = useNavigate();
 
-const JobCard = ({job}) => {
+  const plainDescription = DOMPurify.sanitize(job.description || '', { ALLOWED_TAGS: [] })
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 115);
 
-  const navigate = useNavigate()
-
-  
+  const goToJob = () => {
+    navigate(`/apply-job/${job._id}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
-    <div
-      className='border p-6 shadow rounded hover:shadow-xl hover:scale-[1.02] transition-transform duration-200 cursor-pointer'
-      onClick={() => { navigate(`/job/${job._id}`); scrollTo(0,0); }}
+    <article
+      onClick={goToJob}
+      className="group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-lg border border-slate-200 bg-white p-5 transition-all duration-150 hover:border-slate-300"
     >
-      <div className='flex justify-between items-center'>
-        <img className='h-8' src={job.companyId.image} alt="" />
+      {/* Subtle brand accent bar on hover */}
+      <span className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-[#007AFF] transition-transform duration-200 group-hover:scale-x-100" />
+
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 p-1">
+              <CompanyLogo
+                src={job.companyId?.image}
+                name={job.companyId?.name}
+                fallbackClassName="text-sm rounded"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-slate-800">
+                {job.companyId?.name || 'Hiring Team'}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                {job.date ? moment(job.date).fromNow() : 'Recently posted'}
+              </p>
+            </div>
+          </div>
+
+          {job.salary > 0 && (
+            <span className="shrink-0 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-700">
+              {"\u20B9"}{kConvert.convertTo(job.salary)}
+            </span>
+          )}
+        </div>
+
+        <h4 className="mt-4 line-clamp-1 text-[16px] font-bold text-slate-900 transition-colors group-hover:text-[#007AFF]">
+          {job.title}
+        </h4>
+
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500">
+          <span>{job.location}</span>
+          <span className="text-slate-300">·</span>
+          <span>{job.level}</span>
+        </p>
+
+        <p className="mt-3 line-clamp-2 text-[13px] leading-relaxed text-slate-600">
+          {plainDescription || 'View full job description and requirements.'}
+        </p>
       </div>
-      <h4 className='font-medium text-xl mt-2'>{job.title}</h4>
-      <div className='flex items-center gap-3 mt-2 text-xs'>
-        <span className='bg-blue-50 border-blue-200 px-4 py-1.5 rounded'>{job.location}</span>
-        <span className='bg-red-50 border-red-200 px-4 py-1.5 rounded'>{job.level}</span>
-      </div>
-      <p className='text-gray-500 text-sm mt-4' dangerouslySetInnerHTML={{__html: job.description.slice(0, 150)}}></p>
-      <div className='mt-4 flex gap-4 text-sm'>
+
+      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
+        <span className="truncate text-xs font-medium text-slate-400">
+          {job.category}
+        </span>
         <button
-          onClick={(e) => { e.stopPropagation(); navigate(`/apply-job/${job._id}`); scrollTo(0,0); }}
-          className='bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 focus:outline-none cursor-pointer transition-colors duration-150'
+          onClick={(e) => {
+            e.stopPropagation();
+            goToJob();
+          }}
+          className="shrink-0 rounded-md bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#007AFF] transition-colors group-hover:bg-[#007AFF] group-hover:text-white"
         >
           Apply now
         </button>
-        <button
-          onClick={(e) => { e.stopPropagation(); navigate(`/job/${job._id}`); scrollTo(0,0); }}
-          className='text-gray-500 border border-gray-500 rounded px-4 py-2 hover:bg-gray-100 hover:text-gray-800 cursor-pointer transition-colors duration-150'
-        >
-          Learn more
-        </button>
       </div>
-    </div>
-  )
-}
+    </article>
+  );
+};
 
-export default JobCard
+export default JobCard;

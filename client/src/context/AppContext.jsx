@@ -8,6 +8,7 @@ import { useUser,useAuth } from "@clerk/clerk-react";
 //   using Clerk, import these hooks
 
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const AppContext = createContext();
 
 export const AppContextProvider = (props) => {
@@ -23,6 +24,7 @@ export const AppContextProvider = (props) => {
 
   const [isSearched, setIsSearched] = useState(false);
   const [jobs, setJobs] = useState([]);
+  const [isLoadingJobs, setIsLoadingJobs] = useState(true);
   const [showRecruiterLogin, setShowRecruiterLogin] = useState(false);
   const [companyToken, setCompanyToken] = useState(null);
   const [companyData, setCompanyData] = useState(null);
@@ -32,17 +34,19 @@ export const AppContextProvider = (props) => {
 
   //  fetch jobs
   const fetchJobs = async () => {
+    setIsLoadingJobs(true);
     try {
       const { data } = await axios.get(backendUrl + "/api/jobs");
 
       if (data.success) {
         setJobs(data.jobsData || data.jobs || []); //  handles both keys
-        console.log("Jobs fetched:", data.jobsData || data.jobs);
       } else {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error?.response?.data?.message || error.message);
+    } finally {
+      setIsLoadingJobs(false);
     }
   };
 
@@ -60,7 +64,14 @@ export const AppContextProvider = (props) => {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      if (error?.response?.status === 401) {
+        setCompanyToken(null);
+        setCompanyData(null);
+        localStorage.removeItem("companyToken");
+        localStorage.removeItem("companyData");
+        return;
+      }
+      toast.error(error?.response?.data?.message || error.message);
     }
   };
 
@@ -79,7 +90,7 @@ export const AppContextProvider = (props) => {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error?.response?.data?.message || error.message);
     }
   };
 
@@ -138,6 +149,7 @@ export const AppContextProvider = (props) => {
     setIsSearched,
     jobs,
     setJobs,
+    isLoadingJobs,
     showRecruiterLogin,
     setShowRecruiterLogin,
     companyToken,

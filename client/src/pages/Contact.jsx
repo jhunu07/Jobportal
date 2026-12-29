@@ -25,138 +25,142 @@ const Contact = () => {
       message: form.message,
     };
 
-    // Correct way to access Vite environment variables
     const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
     const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
     const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
-    // Check if variables are loaded (optional, but good for debugging)
     if (!serviceId || !templateId || !publicKey) {
-      console.error("EmailJS environment variables are not set correctly.");
       setError("Configuration error: Email service is not set up.");
       setIsLoading(false);
       return;
     }
 
-    emailjs
-      .send(
-        serviceId,
-        templateId,
-        templateParams,
-        publicKey
-      )
-      .then(
-        (response) => {
-          console.log("SUCCESS!", response.status, response.text);
-          setIsSuccess(true);
-          setForm({ name: "", email: "", message: "" });
-          setIsLoading(false);
-        },
-        (err) => {
-          console.error("FAILED...", err);
-          setError("Failed to send message. Please try again.");
-          setIsLoading(false);
-        }
-      );
+    emailjs.send(serviceId, templateId, templateParams, publicKey).then(
+      () => {
+        setIsSuccess(true);
+        setForm({ name: "", email: "", message: "" });
+        setIsLoading(false);
+      },
+      () => {
+        setError("Failed to send message. Please try again.");
+        setIsLoading(false);
+      }
+    );
   };
+
+  const inputClass =
+    "mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#007AFF] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/10";
 
   return (
     <>
       <Navbar />
-      <div className="bg-gray-50 min-h-screen py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 bg-white shadow-lg rounded-lg p-10">
-          {/* Contact Form */}
-          <div>
-            <h2 className="text-3xl font-bold text-gray-800 mb-6">Contact JobPortal</h2>
-            <p className="mb-6 text-gray-600">
-              Whether you're a job seeker or a recruiter, fill out the form below and we will respond shortly.
-            </p>
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Full Name</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  required
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="John Doe"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  required
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="john@example.com"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Message</label>
-                <textarea
-                  name="message"
-                  rows="4"
-                  value={form.message}
-                  onChange={handleChange}
-                  required
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Write your message here..."
-                ></textarea>
-              </div>
-
-              <div>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isLoading ? "Sending..." : "Send Message"}
-                </button>
-                {isSuccess && (
-                  <p className="mt-2 text-green-600">Message sent successfully!</p>
-                )}
-                {error && (
-                  <p className="mt-2 text-red-600">{error}</p>
-                )}
-              </div>
-            </form>
-          </div>
-
-          {/* Contact Info & Support Details */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-2xl font-semibold text-gray-800 mb-2">Need Help?</h3>
-              <p className="text-gray-600">
-                For technical issues, application help, or support queries, our dedicated team is here for you.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-2xl font-semibold text-gray-800 mb-2">Head Office</h3>
-              <p className="text-gray-600">
-                JobPortal HQ<br />
-                Gondal Rajkot <br />
-                Gujarat, 360003, INDIA
-              </p>
-            </div>
-            <div>
-              <h3 className="text-2xl font-semibold text-gray-800 mb-2">Support Contacts</h3>
-              <p className="text-gray-600">
-                Email: support@jobportal.com <br />
-                Phone: +1 234 567 890 <br />
-                Hours: Mon–Fri, 9AM to 6PM (EST)
-              </p>
-            </div>
-          </div>
+      <main className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mb-10 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+            Contact
+          </p>
+          <h1 className="mt-2 text-4xl font-extrabold text-slate-900">
+            Get in touch
+          </h1>
+          <p className="mt-3 text-base text-slate-600">
+            Questions about an application, posting a role, or your account? Send us a note and we&apos;ll reply promptly.
+          </p>
         </div>
-      </div>
+
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-5">
+          {/* Contact Form */}
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_1px_3px_rgba(28,25,23,0.03)] sm:p-8 md:col-span-3"
+          >
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Full name
+              </label>
+              <input
+                type="text"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                required
+                className={inputClass}
+                placeholder="Jane Doe"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Email
+              </label>
+              <input
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={handleChange}
+                required
+                className={inputClass}
+                placeholder="jane@example.com"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Message
+              </label>
+              <textarea
+                name="message"
+                rows="5"
+                value={form.message}
+                onChange={handleChange}
+                required
+                className={inputClass}
+                placeholder="Tell us how we can help..."
+              />
+            </div>
+
+            <div className="pt-1">
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="rounded-xl bg-[#007AFF] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#006CE2] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isLoading ? "Sending..." : "Send message"}
+              </button>
+              {isSuccess && (
+                <p className="mt-3 rounded-lg bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200">
+                  Message sent — we&apos;ll get back to you soon.
+                </p>
+              )}
+              {error && (
+                <p className="mt-3 rounded-lg bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-700 ring-1 ring-rose-200">
+                  {error}
+                </p>
+              )}
+            </div>
+          </form>
+
+          {/* Info Panel */}
+          <aside className="space-y-4 md:col-span-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <h3 className="text-sm font-bold text-slate-900">Support</h3>
+              <p className="mt-2 text-sm text-slate-600">support@jobportal.com</p>
+              <p className="mt-1 text-sm text-slate-600">+1 234 567 890</p>
+              <p className="mt-2 text-xs text-slate-400">Mon–Fri, 9am–6pm EST</p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <h3 className="text-sm font-bold text-slate-900">Office</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                InsiderJobs HQ
+                <br />
+                Gondal, Rajkot
+                <br />
+                Gujarat 360003, India
+              </p>
+            </div>
+          </aside>
+        </div>
+      </main>
       <Footer />
     </>
   );

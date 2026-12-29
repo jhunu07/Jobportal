@@ -1,146 +1,66 @@
-
 import { Webhook } from 'svix';
 import User from '../models/User.js';
 
-// export const config = {
-//   api: {
-//     bodyParser: false, // required for signature verification in Next.js API routes
-//   },
-// };
+const getEmail = (data) => data?.email_addresses?.[0]?.email_address || "";
+const getName = (data) => [data?.first_name, data?.last_name].filter(Boolean).join(" ").trim() || "User";
 
-// export default async function handler(req, res) {
-//   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+const clerkWebhooks = async (req, res) => {
+  try {
+    if (!process.env.CLERK_WEBHOOK_SECRET) {
+      console.error("CLERK_WEBHOOK_SECRET is not configured");
+      return res.status(500).json({ success: false, message: "Webhook not configured" });
+    }
 
-//   try {
-//     // Collect raw body as Buffer (binary-safe)
-//     const chunks = [];
-//     await new Promise((resolve, reject) => {
-//       req.on('data', (chunk) => chunks.push(chunk));
-//       req.on('end', resolve);
-//       req.on('error', reject);
-//     });
-//     const rawBody = Buffer.concat(chunks);
+    const whook = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
+    const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body);
 
-   const clerkWebhooks = async (req, res) => {
-    try {
-       const whook = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
+    const payload = whook.verify(rawBody, {
+      "svix-id": req.headers["svix-id"],
+      "svix-timestamp": req.headers["svix-timestamp"],
+      "svix-signature": req.headers["svix-signature"],
+    });
 
-       // verify header
-      await whook.verify(JSON.stringify(req.body),{
-        "svix-id": req.headers["svix-id"],
-        "svix-timestamp": req.headers["svix-timestamp"],
-        "svix-signature": req.headers["svix-signature"]
+    const { data, type } = payload;
 
-      })
-
-      // getting data from req body 
-      const { data, type } = req.body;
-
-      
     switch (type) {
       case 'user.created': {
-
-        const userData = {
-          _id: data.id,
-          email: data.email_addresses[0].email_address ,
-          image: data.image_url,
-          name:data.first_name + " " + data.last_name ,
-          resume: '',
-        };
-        await User.create(userData);
-        res.json({})
-        break;
+        await User.findOneAndUpdate(
+          { _id: data.id },
+          {
+            $set: {
+              _id: data.id,
+              email: getEmail(data),
+              image: data.image_url || "",
+              name: getName(data),
+            },
+            $setOnInsert: { resume: "" },
+          },
+          { upsert: true, new: true }
+        );
+        return res.status(200).json({ success: true });
       }
 
       case 'user.updated': {
-         const userData = {
-         
-          email: data.email_addresses[0].email_address ,
-          image: data.image_url,
-          name:data.first_name + " " + data.last_name ,
-         
-        };
-        await User.findByIdAndUpdate(data.id, userData);
-        res.json({})
-        break;
+        await User.findByIdAndUpdate(data.id, {
+          email: getEmail(data),
+          image: data.image_url || "",
+          name: getName(data),
+        });
+        return res.status(200).json({ success: true });
       }
+
       case 'user.deleted': {
         await User.findByIdAndDelete(data.id);
-        res.json({})
-        break;
+        return res.status(200).json({ success: true });
       }
 
       default:
-        break;
+        return res.status(200).json({ success: true });
     }
-
-    } catch (error) {
-      console.log(error.message)
-      res.json({success:false, message:"Webhooks error"})
-      
-    }
-
+  } catch (error) {
+    console.error("Webhook verification/processing error:", error.message);
+    return res.status(400).json({ success: false, message: "Webhook verification failed" });
   }
-  export default clerkWebhooks;
+};
 
-//     // Verify webhook signature. Ensure CLERK_WEBHOOK_SECRET is set in Vercel env.
-
-//     const whook = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
-
-//     // Passing full headers helps the library locate correct header names
-//     await whook.verify(rawBody, req.headers);
-
-//     const body = JSON.parse(rawBody.toString());
-//     const { data, type } = req.body;
-
-//     // // Safe helpers
-//     // const getEmail = (d) =>
-//     //   (d?.email_addresses && d.email_addresses[0]?.email_address) || d?.primary_email_address || null;
-//     // const getName = (d) => {
-//     //   const name = [d?.first_name, d?.last_name].filter(Boolean).join(' ');
-//     //   return name || d?.name || '';
-//     // };
-
-//     switch (type) {
-//       case 'user.created': {
-//         const userPayload = {
-//           _id: data.id,
-//           email: getEmail(data),
-//           image: data?.image_url || null,
-//           name: getName(data),
-//           resume: '',
-//         };
-//         // upsert: create if not exists, otherwise update
-//         await User.findOneAndUpdate(
-//           { _id: data.id },
-//           { $set: userPayload },
-//           { upsert: true, new: true, setDefaultsOnInsert: true }
-//         );
-//         return res.status(200).json({ message: 'User created/updated' });
-//       }
-
-//       case 'user.updated': {
-//         const update = {
-//           email: getEmail(data),
-//           image: data?.image_url || null,
-//           name: getName(data),
-//         };
-//         await User.findOneAndUpdate({ _id: data.id }, { $set: update }, { new: true });
-//         return res.status(200).json({ message: 'User updated' });
-//       }
-
-//       case 'user.deleted': {
-//         await User.deleteOne({ _id: data.id });
-//         return res.status(200).json({ message: 'User deleted' });
-//       }
-
-//       default:
-//         // Return 200 so the sender doesn't keep retrying; log if you want
-//         return res.status(200).json({ message: 'Unhandled event type' });
-//     }
-//   } catch (err) {
-//     console.error('Webhook handler error:', err?.message || err);
-//     return res.status(400).json({ success: false, message: 'Webhook verification/processing failed' });
-//   }
-// }
-// // ...existing code...
+export default clerkWebhooks;

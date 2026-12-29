@@ -13,6 +13,7 @@
     "@clerk/clerk-react": "^5.33.0",
     "@emailjs/browser": "^4.4.1",
     "axios": "^1.11.0",
+    "dompurify": "^3.5.2",
     "k-convert": "^1.0.6",
     "moment": "^2.30.1",
     "quill": "^2.0.3",

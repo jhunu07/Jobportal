@@ -1,5 +1,5 @@
 import React, { useContext, useState, useEffect } from "react";
-import {  useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
 import Loading from "../components/Loading";
 import Navbar from "../components/Navbar";
@@ -11,145 +11,216 @@ import Footer from "../components/Footer";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useAuth } from "@clerk/clerk-react";
+import DOMPurify from "dompurify";
+import CompanyLogo from "../components/CompanyLogo";
 
 const ApplyJob = () => {
   const { id } = useParams();
-  const {getToken} = useAuth()
-const navigate =  useNavigate()
+  const { getToken } = useAuth();
+  const navigate = useNavigate();
 
   const [JobData, setJobData] = useState(null);
-  const [isAlreadyApplied, setIsAlreadyApplied] = useState(false);  
+  const [isAlreadyApplied, setIsAlreadyApplied] = useState(false);
 
-  const { jobs ,backendUrl,userData, userApplications,fetchUserApplications } = useContext(AppContext);
-
-
+  const { jobs, backendUrl, userData, userApplications, fetchUserApplications } =
+    useContext(AppContext);
 
   const fetchJob = async () => {
     try {
-      const {data} =await  axios.get(backendUrl +`/api/jobs/${id}`);
-   if (data.success) {
-      setJobData(data.job);
-      
-    }else{
-      toast.error(data.message);
-    }
-  
-    } catch (error) {
-      toast.error(error.message);
-      
-    }}
-
-
-     const applyHandler = async () =>{
-      try {
-        if(!userData){
-          return toast.error("Please login to apply for job");
-        }
-
-        if(!userData.resume){
-          navigate('/applications')
-          return toast.error("Please upload  resume to apply for job");
-        }
-        const token = await getToken()
-
-        const {data} = await axios.post(backendUrl +'/api/users/apply', 
-        {jobId: JobData._id },
-        {headers: {Authorization: `Bearer ${token}`}})
-
-        if(data.success){
-          toast.success(data.message)
-          fetchUserApplications()
-        }else{
-          toast.error(data.message)
-        }
-
-
-      } catch (error) {
-        toast.error(error.message)
+      const { data } = await axios.get(backendUrl + `/api/jobs/${id}`);
+      if (data.success) {
+        setJobData(data.job);
+      } else {
+        toast.error(data.message);
       }
-     }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || error.message);
+    }
+  };
 
-const checkAlreadyApplied = () =>{
-  const hasApplied = userApplications.some( item => item.jobId._id === JobData._id)
-  setIsAlreadyApplied(hasApplied)
-}
+  const applyHandler = async () => {
+    try {
+      if (!userData) {
+        return toast.error("Please login to apply for job");
+      }
+
+      if (!userData.resume) {
+        navigate("/applications");
+        return toast.error("Please upload resume to apply for job");
+      }
+
+      const token = await getToken();
+      const { data } = await axios.post(
+        backendUrl + "/api/users/apply",
+        { jobId: JobData._id },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (data.success) {
+        toast.success(data.message);
+        fetchUserApplications();
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || error.message);
+    }
+  };
+
+  const checkAlreadyApplied = () => {
+    const hasApplied = userApplications.some(
+      (item) => item.jobId && item.jobId._id === JobData._id
+    );
+    setIsAlreadyApplied(hasApplied);
+  };
 
   useEffect(() => {
-      fetchJob();
+    fetchJob();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  useEffect(() =>{
-    if (userApplications.length > 0 && JobData ) {
-      checkAlreadyApplied()
+  useEffect(() => {
+    if (userApplications.length > 0 && JobData) {
+      checkAlreadyApplied();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userApplications, JobData, id]);
 
-  },[userApplications,JobData,id])
+  const relatedJobs = JobData
+    ? jobs
+        .filter(
+          (job) =>
+            job._id !== JobData._id &&
+            job.companyId?._id === JobData.companyId?._id
+        )
+        .filter((job) => {
+          const appliedJobIds = new Set(
+            userApplications.map((app) => app.jobId && app.jobId._id)
+          );
+          return !appliedJobIds.has(job._id);
+        })
+        .slice(0, 3)
+    : [];
 
   return JobData ? (
     <>
       <Navbar />
+      <main className="mx-auto min-h-screen max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-slate-900"
+        >
+          <img src={assets.back_arrow_icon} alt="" className="h-3.5 w-3.5" />
+          Back to all roles
+        </Link>
 
-      <div className="min-h-screen flex flex-col py-10 container px-4 2xl:px-20 mx-auto">
-        <div className="bg-white text-black rounded-lg  w-full">
-          <div className="flex  justify-center  md:justify-between flex-wrap gap-8 px-14 py-20 mb-6 bg-sky-50 border border-sky-500 rounded-xl">
-            <div className="flex flex-col md:flex-row items-center">
-              <img className="h-24 bg-white rounded-lg p-4 mr-4 max-md:mb-4 border" src={JobData.companyId.image} alt="" />
-              <div className="text-center md:text-left text-neutral-700">
-                <h1 className="text-2xl sm:text-3xl font-bold">{JobData.title}</h1>
-                <div className="flex flex-row flex-wrap  max-md:justify-center gap-y-2 gap-6 items-center text-gray-600 mt-2" >
-                  < span className="flex items-center gap-2">
-                    <img src={assets.suitcase_icon} alt="" />
-                    {JobData.companyId.name}
-                  </ span>
-                  < span className="flex items-center gap-2">
-                    <img src={assets.location_icon} alt="" />
+        {/* Header Card */}
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_1px_3px_rgba(28,25,23,0.04)] sm:p-10">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
+                <CompanyLogo
+                  src={JobData.companyId?.image}
+                  name={JobData.companyId?.name}
+                  fallbackClassName="text-2xl rounded-xl"
+                />
+              </div>
+
+              <div>
+                <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                  {JobData.title}
+                </h1>
+                <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                    <img src={assets.suitcase_icon} alt="" className="h-4 w-4 opacity-70" />
+                    {JobData.companyId?.name}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <img src={assets.location_icon} alt="" className="h-4 w-4 opacity-70" />
                     {JobData.location}
-                  </ span>
-                  < span className="flex items-center gap-2">
-                    <img src={assets.person_icon} alt="" />
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <img src={assets.person_icon} alt="" className="h-4 w-4 opacity-70" />
                     {JobData.level}
-                  </ span>
-                  < span className="flex items-center gap-2">
-                    <img src={assets.money_icon} alt="" />
-                    CTC: {kConvert.convertTo(JobData.salary)}
-                  </ span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 tabular-nums font-semibold text-emerald-700">
+                    <img src={assets.money_icon} alt="" className="h-4 w-4 opacity-70" />
+                    {"\u20B9"}{kConvert.convertTo(JobData.salary)} / yr
+                  </span>
                 </div>
               </div>
             </div>
-            <div className="flex flex-col items-center text-end  text-sm max-md:mx-auto  max-md:text-center gap-4">
-              <button onClick={applyHandler} className="bg-sky-500 text-white px-4 py-2 rounded-md">{isAlreadyApplied ? "Already Applied" : "ApplyNow"}</button>
-              <p className= "text-gray-500 mt-1">Posted {moment(JobData.date).fromNow()}</p>
+
+            <div className="flex flex-col items-start gap-2 md:items-end">
+              <button
+                onClick={applyHandler}
+                disabled={isAlreadyApplied}
+                className={`w-full rounded-xl px-7 py-3 text-sm font-semibold text-white shadow-sm transition md:w-auto ${
+                  isAlreadyApplied
+                    ? "cursor-not-allowed bg-emerald-600 opacity-85"
+                    : "bg-[#007AFF] hover:bg-[#006CE2]"
+                }`}
+              >
+                {isAlreadyApplied ? "Already Applied" : "Apply Now"}
+              </button>
+              <p className="text-xs text-slate-400">
+                Posted {moment(JobData.date).fromNow()}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Content Grid */}
+        <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_3px_rgba(28,25,23,0.03)] sm:p-8 lg:col-span-2 lg:p-10">
+            <h2 className="mb-5 text-xl font-bold text-slate-900">
+              About this role
+            </h2>
+            <div
+              className="rich-text"
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(JobData.description || ""),
+              }}
+            />
+
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-6">
+              <p className="text-sm text-slate-500">
+                Think you&apos;d be a great fit?
+              </p>
+              <button
+                onClick={applyHandler}
+                disabled={isAlreadyApplied}
+                className={`rounded-xl px-8 py-3 text-sm font-semibold text-white shadow-sm transition ${
+                  isAlreadyApplied
+                    ? "cursor-not-allowed bg-emerald-600 opacity-85"
+                    : "bg-[#007AFF] hover:bg-[#006CE2]"
+                }`}
+              >
+                {isAlreadyApplied ? "Already Applied" : "Apply Now"}
+              </button>
             </div>
           </div>
 
-           <div className="flex flex-col lg:flex-row justify-between items-start">
-            <div className="w-full lg:w-2/3">
-              <h2 className="font-bold text-2xl mb-4">Job description</h2>
-              <div
-                className="rich-text"
-                dangerouslySetInnerHTML={{ __html: JobData.description }}
-              />
-              <button  onClick={applyHandler} className="bg-blue-600 text-white px-10 py-2.5 rounded hover:bg-blue-700 transition duration-300 mt-5">
-                {isAlreadyApplied ? "Already Applied" : "ApplyNow"}
-              </button>
-            </div>
-            
-              {/* right section */}
-
-              <div className="w-full lg:w-1/3 mt-8 lg:mt-0 lg:ml-8 space-y-5">
-                <h2>More jobs from {JobData.companyId.name}</h2>
-                {jobs.filter( job => job._id !== JobData._id && job.companyId._id === JobData.companyId._id)
-                .filter(job =>{
-                  // Filter out jobs that the user has already applied to
-                  const appliedJobIds = new  Set(userApplications.map(app => app.jobId && app.jobId._id));
-                  return !appliedJobIds.has( job._id);
-                }).slice(0,4)
-                .map((job,index) => <JobCard key={index} job={job}/>)}
-                
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              More from {JobData.companyId?.name}
+            </h3>
+            {relatedJobs.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                {relatedJobs.map((job, index) => (
+                  <div key={job._id || index} className="h-auto">
+                    <JobCard job={job} />
+                  </div>
+                ))}
               </div>
-            </div>
-          </div> 
-      </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+                No other open roles from this company right now.
+              </div>
+            )}
+          </aside>
+        </div>
+      </main>
       <Footer />
     </>
   ) : (

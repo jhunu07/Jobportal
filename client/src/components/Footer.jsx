@@ -4,52 +4,70 @@ import { Link } from "react-router-dom";
 
 const Footer = () => {
   return (
-    
-    <footer className="bg-[#f7f8fa] mt-20">
-      <div className="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-3 gap-10 border-t border-gray-200">
-        
-        {/* Logo + Description */}
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <img src={assets.logo} alt="logo" className="" />
-        
+    <footer className="mt-20 border-t border-slate-200 bg-white">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
+          <div className="md:col-span-2">
+            <img src={assets.logo} alt="InsiderJobs" className="h-7" />
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-500">
+              Connecting candidates directly with hiring teams across engineering, design, data, and operations.
+            </p>
+            <div className="mt-5 flex items-center gap-3">
+              <a
+                href="#"
+                aria-label="Facebook"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 transition hover:border-[#007AFF]/40 hover:bg-blue-50"
+              >
+                <img src={assets.facebook_icon} alt="" className="h-4 w-4 opacity-75" />
+              </a>
+              <a
+                href="#"
+                aria-label="Twitter"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 transition hover:border-[#007AFF]/40 hover:bg-blue-50"
+              >
+                <img src={assets.twitter_icon} alt="" className="h-4 w-4 opacity-75" />
+              </a>
+              <a
+                href="#"
+                aria-label="Instagram"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 transition hover:border-[#007AFF]/40 hover:bg-blue-50"
+              >
+                <img src={assets.instagram_icon} alt="" className="h-4 w-4 opacity-75" />
+              </a>
+            </div>
           </div>
-          <p className="text-sm text-gray-600 max-w-xs">
-            Find your dream job with us. We connect talented people with top companies around the world.
-          </p>
-        </div>
 
-        {/* Quick Links */}
-        <div>
-          <h4 className="font-semibold mb-4">Quick Links</h4>
-          <ul className="space-y-2 text-sm text-gray-600">
-            <li><a href="/" className="hover:text-blue-600">Home</a></li>
-            <li><a href="#job-list" className="hover:text-blue-600">Jobs</a></li>
-            <li><a href="/about" className="hover:text-blue-600">About Us</a></li>
-            <li><a href="/contact" className="hover:text-blue-600">Contact</a></li>
-          </ul>
-        </div>
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
+              Navigate
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-500">
+              <li><Link to="/" className="transition hover:text-[#007AFF]">Home</Link></li>
+              <li><a href="/#job-list" className="transition hover:text-[#007AFF]">Browse jobs</a></li>
+              <li><Link to="/about" className="transition hover:text-[#007AFF]">About</Link></li>
+              <li><Link to="/contact" className="transition hover:text-[#007AFF]">Contact</Link></li>
+            </ul>
+          </div>
 
-        {/* Contact */}
-        <div>
-          <h4 className="font-semibold mb-4">Contact</h4>
-          <p className="text-sm text-gray-600 mb-2">Email: support@jobportal.com</p>
-          <p className="text-sm text-gray-600 mb-4">Phone: +1 234 567 890</p>
-          <div className="flex gap-4">
-            <a href="#"><img src={assets.facebook_icon} alt="Facebook" className="h-6 w-6" /></a>
-            <a href="#"><img src={assets.twitter_icon} alt="Twitter" className="h-6 w-6" /></a>
-            <a href="#"><img src={assets.linkedin_icon} alt="LinkedIn" className="h-6 w-6" /></a>
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
+              Support
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-500">
+              <li>support@jobportal.com</li>
+              <li>+1 234 567 890</li>
+              <li>Mon–Fri, 9am–6pm EST</li>
+            </ul>
           </div>
         </div>
-      </div>
 
-      {/* Bottom Bar */}
-      <div className="bg-gray-200 text-center py-4 text-sm text-gray-600 border-t border-gray-300">
-        © {new Date().getFullYear()} JobPortal. All rights reserved.
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-6 text-xs text-slate-400 sm:flex-row">
+          <p>© {new Date().getFullYear()} InsiderJobs. All rights reserved.</p>
+          <p>Built for clear, direct hiring.</p>
+        </div>
       </div>
     </footer>
   );
 };
-
 
 export default Footer;

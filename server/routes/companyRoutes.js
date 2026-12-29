@@ -1,31 +1,51 @@
-import express from 'express'
-import { ChangeJobApplicationsStatus, changeVisiblity, getCompanyData, getCompanyJobApplicants, getCompanyPostedJobs, loginCompany, postJob, registerCompany } from '../controllers/companyController.js'
-import upload from '../config/multer.js'
-import { protectCompany } from '../middleware/authMiddleware.js'
- 
- const router = express.Router()
-// For register a company
- router.post('/register',upload.single('image'), registerCompany)
+import express from 'express';
+import { rateLimit } from 'express-rate-limit';
+import {
+  ChangeJobApplicationsStatus,
+  changeVisiblity,
+  getCompanyData,
+  getCompanyJobApplicants,
+  getCompanyPostedJobs,
+  loginCompany,
+  postJob,
+  registerCompany,
+} from '../controllers/companyController.js';
+import { uploadImage } from '../config/multer.js';
+import { protectCompany } from '../middleware/authMiddleware.js';
 
- // company login 
- router.post('/login',loginCompany)
+const router = express.Router();
 
- // Get company data
-router.get('/company', protectCompany, getCompanyData)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many attempts, please try again later" },
+});
+
+// Register a company
+router.post('/register', authLimiter, uploadImage.single('image'), registerCompany);
+
+// Company login
+router.post('/login', authLimiter, loginCompany);
+
+// Get company data
+router.get('/company', protectCompany, getCompanyData);
 
 // Post a job
-router.post('/post-job',protectCompany, postJob)
+router.post('/post-job', protectCompany, postJob);
 
-// Get Applicants Data of Company
-router.get('/applicants', protectCompany,getCompanyJobApplicants)
+// Get applicants data of company
+router.get('/applicants', protectCompany, getCompanyJobApplicants);
 
-// Company job list 
-router.get('/list-jobs', protectCompany, getCompanyPostedJobs)
+// Company job list
+router.get('/list-jobs', protectCompany, getCompanyPostedJobs);
 
-// Change application  status 
-router.post('/change-status',  protectCompany,ChangeJobApplicationsStatus);
+// Change application status
+router.post('/change-status', protectCompany, ChangeJobApplicationsStatus);
 
-// change visibility 
-router.post('/change-visiblity', protectCompany,changeVisiblity);
+// Change visibility (canonical + legacy typo alias)
+router.post('/change-visibility', protectCompany, changeVisiblity);
+router.post('/change-visiblity', protectCompany, changeVisiblity);
 
-export default router
+export default router;
